@@ -27,11 +27,17 @@
           db = new SQLModule.Database(savedBytes);
           db.run('PRAGMA foreign_keys = ON;');
           BT.Schema.apply(db);
+          if (BT.SeedStrategies && BT.SeedStrategies.ensureDefault(db)) {
+            return BT.SQLiteClient.persist();
+          }
         } else {
           db = new SQLModule.Database();
           db.run('PRAGMA foreign_keys = ON;');
           BT.Schema.apply(db);
           BT.SeedCatalog.seed(db);
+          if (BT.SeedStrategies) {
+            BT.SeedStrategies.ensureDefault(db);
+          }
           return BT.SQLiteClient.persist();
         }
       });

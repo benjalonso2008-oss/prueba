@@ -15,6 +15,7 @@
     </div>
     <nav class="nav-tabs" aria-label="Navegación principal">
       <button class="nav-btn active" data-view="resumen">Resumen</button>
+      <button class="nav-btn" data-view="estrategias">Estrategias</button>
       <button class="nav-btn" data-view="registrar">Registrar</button>
       <button class="nav-btn" data-view="historial">Historial</button>
       <button class="nav-btn" data-view="catalogo">Catálogo</button>
@@ -26,6 +27,7 @@
     <!-- RESUMEN -->
     <section id="view-resumen" class="view active">
       <div id="stats-grid" class="stats-grid"></div>
+      <div id="next-reading-card" class="card" style="display:none;"></div>
       <div class="card">
         <h2>Últimos registros</h2>
         <div class="table-wrap">
@@ -41,6 +43,50 @@
             <tbody id="recent-logs-body"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- ESTRATEGIAS -->
+    <section id="view-estrategias" class="view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.9rem;">
+          <h2 style="margin:0;">Estrategia de lectura activa</h2>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <select id="strategy-select"></select>
+            <button type="button" id="btn-new-strategy" class="btn btn-primary btn-sm">+ Nueva estrategia</button>
+            <button type="button" id="btn-delete-strategy" class="btn btn-danger btn-sm">Eliminar</button>
+          </div>
+        </div>
+        <p id="strategy-desc" class="hint" style="margin-top:0;"></p>
+        <div id="strategy-stages-container"></div>
+      </div>
+
+      <div id="new-strategy-card" class="card" style="display:none;">
+        <h2>Crear nueva estrategia</h2>
+        <form id="strategy-form">
+          <div class="form-grid" style="margin-bottom:0.9rem;">
+            <div class="form-group">
+              <label for="strat-name">Nombre de la estrategia</label>
+              <input id="strat-name" type="text" placeholder="Ej. Plan Evangelios y Salmos" required>
+            </div>
+            <div class="form-group">
+              <label for="strat-desc">Descripción (opcional)</label>
+              <input id="strat-desc" type="text" placeholder="Breve descripción del objetivo">
+            </div>
+            <div class="form-group full">
+              <label for="strat-stage-name">Etapa 1 — Nombre</label>
+              <input id="strat-stage-name" type="text" value="Etapa 1" required>
+            </div>
+            <div class="form-group full">
+              <label for="strat-books">Selecciona los libros (en orden usando Ctrl+Clic)</label>
+              <select id="strat-books" multiple size="8" required></select>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Guardar estrategia</button>
+            <button type="button" id="btn-cancel-strategy" class="btn">Cancelar</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -173,12 +219,15 @@
   <script src="js/db/persistence.js"></script>
   <script src="js/db/schema.js"></script>
   <script src="js/db/seed-catalog.js"></script>
+  <script src="js/db/seed-strategies.js"></script>
   <script src="js/db/sqlite-client.js"></script>
   <script src="js/repositories/catalog-repo.js"></script>
   <script src="js/repositories/reading-repo.js"></script>
+  <script src="js/repositories/strategy-repo.js"></script>
   <script src="js/domain/reference-parser.js"></script>
   <script src="js/domain/progress-engine.js"></script>
   <script src="js/services/reading-service.js"></script>
+  <script src="js/services/strategy-service.js"></script>
   <script src="js/services/backup-service.js"></script>
   <script src="js/ui/app.js"></script>
 </body>

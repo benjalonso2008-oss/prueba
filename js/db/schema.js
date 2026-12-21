@@ -82,6 +82,35 @@
           '(2, "IN_PROGRESS", "En progreso"), ' +
           '(3, "REREAD", "Relectura");'
       );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS reading_strategies (' +
+          'id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+          'name TEXT NOT NULL,' +
+          'description TEXT,' +
+          'is_active INTEGER NOT NULL DEFAULT 0,' +
+          'created_at TEXT NOT NULL' +
+        ');'
+      );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS strategy_stages (' +
+          'id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+          'strategy_id INTEGER NOT NULL REFERENCES reading_strategies(id) ON DELETE CASCADE,' +
+          'stage_order INTEGER NOT NULL,' +
+          'name TEXT NOT NULL' +
+        ');'
+      );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS strategy_books (' +
+          'id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+          'stage_id INTEGER NOT NULL REFERENCES strategy_stages(id) ON DELETE CASCADE,' +
+          'book_id INTEGER NOT NULL REFERENCES books(id),' +
+          'sort_order INTEGER NOT NULL,' +
+          'UNIQUE(stage_id, book_id)' +
+        ');'
+      );
     }
   };
 })(window);

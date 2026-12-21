@@ -52,8 +52,10 @@
 
     var bookSel = $('log-book');
     var filterBookSel = $('filter-book');
+    var stratBookSel = $('strat-books');
     bookSel.innerHTML = '';
     filterBookSel.innerHTML = '<option value="">Todos los libros</option>';
+    stratBookSel.innerHTML = '';
 
     books.forEach(function (b) {
       var opt = document.createElement('option');
@@ -65,6 +67,11 @@
       fOpt.value = b.id;
       fOpt.textContent = b.name;
       filterBookSel.appendChild(fOpt);
+
+      var sOpt = document.createElement('option');
+      sOpt.value = b.id;
+      sOpt.textContent = b.name;
+      stratBookSel.appendChild(sOpt);
     });
 
     var statusSel = $('log-status');
@@ -132,6 +139,38 @@
       statCard('Nuevo Testamento', nt.versePercent + '%', nt.readVerses + ' / ' + nt.totalVerses + ' vers. · ' + nt.completedChapters + ' cap.', nt.versePercent);
 
     var recent = BT.ReadingService.listLogs().slice(0, 6);
+    var activeStrat = BT.StrategyService.getActiveStrategyProgress(snapshot);
+    var nextCard = $('next-reading-card');
+    if (activeStrat && activeStrat.nextPending) {
+      var np = activeStrat.nextPending;
+      var chText = np.nextChapter
+        ? ('Capítulo ' + np.nextChapter.chapterNumber + ' (' + np.nextChapter.readVerses + '/' + np.nextChapter.totalVerses + ' versículos)')
+        : '';
+      nextCard.style.display = 'block';
+      nextCard.innerHTML =
+        '<h2>Siguiente lectura sugerida</h2>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">' +
+          '<div>' +
+            '<div style="font-size:1.05rem;font-weight:700;color:var(--accent);">' + escapeHtml(np.bookName) + ' — ' + escapeHtml(chText) + '</div>' +
+            '<div class="hint">' + escapeHtml(activeStrat.strategy.name) + ' · ' + escapeHtml(np.stageName) + '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btn-go-next">Registrar lectura</button>' +
+        '</div>';
+      var goBtn = $('btn-go-next');
+      if (goBtn) {
+        goBtn.addEventListener('click', function () {
+          $('log-book').value = np.bookId;
+          populateChaptersForBook(np.bookId, np.nextChapter ? np.nextChapter.chapterId : null);
+          switchView('registrar');
+        });
+      }
+    } else if (activeStrat && !activeStrat.nextPending) {
+      nextCard.style.display = 'block';
+      nextCard.innerHTML = '<h2>Siguiente lectura sugerida</h2><div class="hint">¡Completaste todos los libros de la estrategia "' + escapeHtml(activeStrat.strategy.name) + '"!</div>';
+    } else {
+      nextCard.style.display = 'none';
+    }
+
     var tbody = $('recent-logs-body');
     if (!recent.length) {
       tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Aún no hay registros de lectura.</td></tr>';
@@ -276,9 +315,48 @@
     });
   }
 
+  function renderEstrategias(snapshot) {
+    var all = BT.StrategyService.listStrategies();
+    var sel = $('strategy-select');
+    var active = BT.StrategyService.getActiveStrategyProgress(snapshot);
+    sel.innerHTML = all.map(function (s) {
+      return '<option value="' + s.id + '"' + (active && s.id === active.strategy.id ? ' selected' : '') + '>' +
+        escapeHtml(s.name) +
+      '</option>';
+    }).join('');
+
+    $('btn-delete-strategy').style.display = all.length > 1 ? 'inline-flex' : 'none';
+    if (!active) {
+      $('strategy-desc').textContent = '';
+      $('strategy-stages-container').innerHTML = '<div class="empty-state">No hay estrategias registradas.</div>';
+      return;
+    }
+
+    $('strategy-desc').textContent = active.strategy.description || '';
+    $('strategy-stages-container').innerHTML = active.stages.map(function (st) {
+      var booksHtml = st.books.map(function (b) {
+        var cls = b.completed ? 'chap-box done' : (b.readVerses > 0 ? 'chap-box partial' : 'chap-box');
+        return '<div class="' + cls + '" style="text-align:left;padding:0.5rem 0.6rem;">' +
+          '<div style="font-weight:600;">' + escapeHtml(b.bookName) + '</div>' +
+          '<div style="font-size:0.74rem;color:var(--text-muted);">' + b.completedChapters + '/' + b.totalChapters + ' cap. · ' + b.versePercent + '%</div>' +
+        '</div>';
+      }).join('');
+
+      return '<div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--border);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;">' +
+          '<strong>' + escapeHtml(st.name) + '</strong>' +
+          '<span class="hint" style="margin:0;">' + st.completedChapters + '/' + st.totalChapters + ' cap. · ' + st.versePercent + '% vers.</span>' +
+        '</div>' +
+        '<div class="progress-bar"><div class="progress-fill" style="width:' + Math.min(100, st.versePercent) + '%"></div></div>' +
+        '<div class="books-grid" style="margin-top:0.65rem;">' + booksHtml + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
   function renderAll() {
     var snapshot = BT.ReadingService.getProgressSnapshot();
     renderResumen(snapshot);
+    renderEstrategias(snapshot);
     renderCatalogo(snapshot);
     renderHistorial();
   }
@@ -332,6 +410,55 @@
     $('catalog-testament').addEventListener('change', function () {
       state.catalogTestamentFilter = this.value;
       renderCatalogo(BT.ReadingService.getProgressSnapshot());
+    });
+
+    $('strategy-select').addEventListener('change', function () {
+      BT.StrategyService.activateStrategy(this.value).then(function () {
+        showToast('Estrategia activa actualizada.');
+      }).catch(function (err) {
+        showToast(err.message, true);
+      });
+    });
+
+    $('btn-new-strategy').addEventListener('click', function () {
+      $('new-strategy-card').style.display = 'block';
+      $('strat-name').focus();
+    });
+
+    $('btn-cancel-strategy').addEventListener('click', function () {
+      $('new-strategy-card').style.display = 'none';
+      $('strategy-form').reset();
+    });
+
+    $('btn-delete-strategy').addEventListener('click', function () {
+      var id = Number($('strategy-select').value);
+      if (!global.confirm('¿Eliminar esta estrategia? Tu historial de lectura NO se verá afectado.')) return;
+      BT.StrategyService.deleteStrategy(id).then(function () {
+        showToast('Estrategia eliminada.');
+      }).catch(function (err) {
+        showToast(err.message, true);
+      });
+    });
+
+    $('strategy-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('strat-name').value;
+      var desc = $('strat-desc').value;
+      var stageName = $('strat-stage-name').value.trim() || 'Etapa 1';
+      var selected = Array.prototype.slice.call($('strat-books').selectedOptions).map(function (o) {
+        return Number(o.value);
+      });
+      if (!selected.length) {
+        showToast('Selecciona al menos un libro.', true);
+        return;
+      }
+      BT.StrategyService.createStrategy(name, desc, [{ name: stageName, bookIds: selected }]).then(function () {
+        $('new-strategy-card').style.display = 'none';
+        $('strategy-form').reset();
+        showToast('Estrategia creada.');
+      }).catch(function (err) {
+        showToast(err.message, true);
+      });
     });
 
     $('btn-export').addEventListener('click', function () {
