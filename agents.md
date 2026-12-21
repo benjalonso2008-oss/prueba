@@ -38,3 +38,4 @@ Actuar como arquitecto de software, analista de sistemas y desarrollador fronten
 - **Modularidad y escalabilidad:** Estructurar el código en módulos pequeños y mantenibles que permitan agregar funcionalidades futuras sin reescribir el sistema.
 - **Verificabilidad:** Cada etapa debe contar con criterios de aceptación claros y comprobables.
 - **Documentación viva:** Mantener las especificaciones en `docs/specs/` actualizadas cuando el usuario apruebe cambios.
+- **Control de versiones (Git):** Cada vez que se termine de probar una funcionalidad verificada, se debe realizar `commit` (con mensaje claro y descriptivo) y `push` al repositorio remoto.
