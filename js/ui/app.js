@@ -6,7 +6,8 @@
     activeView: 'resumen',
     editingId: null,
     selectedBookId: null,
-    catalogTestamentFilter: ''
+    catalogTestamentFilter: '',
+    strategyQuickLogBookId: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -76,8 +77,10 @@
 
     var statusSel = $('log-status');
     var filterStatusSel = $('filter-status');
+    var stratQlStatusSel = $('strat-ql-status');
     statusSel.innerHTML = '';
     filterStatusSel.innerHTML = '<option value="">Todos los estados</option>';
+    stratQlStatusSel.innerHTML = '';
     statuses.forEach(function (s) {
       var opt = document.createElement('option');
       opt.value = s.id;
@@ -88,6 +91,11 @@
       fOpt.value = s.id;
       fOpt.textContent = s.label;
       filterStatusSel.appendChild(fOpt);
+
+      var qOpt = document.createElement('option');
+      qOpt.value = s.id;
+      qOpt.textContent = s.label;
+      stratQlStatusSel.appendChild(qOpt);
     });
 
     var filterTestSel = $('filter-testament');
@@ -315,6 +323,67 @@
     });
   }
 
+  function updateStratQuickLogVerseRange() {
+    var chSel = $('strat-ql-chapter');
+    var opt = chSel.options[chSel.selectedIndex];
+    var maxV = opt ? Number(opt.dataset.verseCount) : 0;
+    $('strat-ql-verse-hint').textContent = maxV ? 'Rango permitido: 1 a ' + maxV + ' versículos.' : '';
+    $('strat-ql-verse-start').max = maxV || '';
+    $('strat-ql-verse-end').max = maxV || '';
+    $('strat-ql-verse-start').value = '1';
+    $('strat-ql-verse-end').value = maxV ? String(maxV) : '';
+  }
+
+  function openStrategyQuickLog(bookId, snapshot) {
+    var book = BT.CatalogRepo.getBookById(bookId);
+    if (!book) return;
+    snapshot = snapshot || BT.ReadingService.getProgressSnapshot();
+    var bp = snapshot.byBook[book.id] || {
+      readVerses: 0,
+      totalVerses: 0,
+      completedChapters: 0,
+      totalChapters: book.chapter_count,
+      versePercent: 0
+    };
+    var chapters = BT.CatalogRepo.getChaptersByBook(book.id);
+
+    state.strategyQuickLogBookId = book.id;
+    $('strat-ql-title').textContent = 'Registrar lectura — ' + book.name;
+    $('strat-ql-summary').textContent =
+      bp.completedChapters + '/' + bp.totalChapters + ' capítulos completados · ' +
+      bp.readVerses + '/' + bp.totalVerses + ' versículos (' + bp.versePercent + '%)';
+
+    var chSel = $('strat-ql-chapter');
+    chSel.innerHTML = '';
+    var firstIncompleteId = null;
+    chapters.forEach(function (ch) {
+      var cp = snapshot.byChapter[ch.id];
+      var isDone = cp && cp.completed;
+      if (!firstIncompleteId && !isDone) firstIncompleteId = ch.id;
+      var opt = document.createElement('option');
+      opt.value = ch.id;
+      opt.textContent = 'Capítulo ' + ch.chapter_number + ' (' + ch.verse_count + ' vers.)' + (isDone ? ' ✓' : '');
+      opt.dataset.verseCount = ch.verse_count;
+      chSel.appendChild(opt);
+    });
+    if (firstIncompleteId) chSel.value = firstIncompleteId;
+
+    $('strat-ql-date').value = todayISO();
+    $('strat-ql-status').value = '1';
+    $('strat-ql-notes').value = '';
+    updateStratQuickLogVerseRange();
+
+    var card = $('strategy-quick-log-card');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function closeStrategyQuickLog() {
+    state.strategyQuickLogBookId = null;
+    $('strategy-quick-log-card').style.display = 'none';
+    $('strategy-quick-log-form').reset();
+  }
+
   function renderEstrategias(snapshot) {
     var all = BT.StrategyService.listStrategies();
     var sel = $('strategy-select');
@@ -329,14 +398,16 @@
     if (!active) {
       $('strategy-desc').textContent = '';
       $('strategy-stages-container').innerHTML = '<div class="empty-state">No hay estrategias registradas.</div>';
+      closeStrategyQuickLog();
       return;
     }
 
     $('strategy-desc').textContent = active.strategy.description || '';
-    $('strategy-stages-container').innerHTML = active.stages.map(function (st) {
+    var container = $('strategy-stages-container');
+    container.innerHTML = active.stages.map(function (st) {
       var booksHtml = st.books.map(function (b) {
         var cls = b.completed ? 'chap-box done' : (b.readVerses > 0 ? 'chap-box partial' : 'chap-box');
-        return '<div class="' + cls + '" style="text-align:left;padding:0.5rem 0.6rem;">' +
+        return '<div class="' + cls + '" data-book-id="' + b.bookId + '" role="button" tabindex="0" style="text-align:left;padding:0.5rem 0.6rem;cursor:pointer;" title="Clic para registrar lectura de ' + escapeHtml(b.bookName) + '">' +
           '<div style="font-weight:600;">' + escapeHtml(b.bookName) + '</div>' +
           '<div style="font-size:0.74rem;color:var(--text-muted);">' + b.completedChapters + '/' + b.totalChapters + ' cap. · ' + b.versePercent + '%</div>' +
         '</div>';
@@ -351,6 +422,22 @@
         '<div class="books-grid" style="margin-top:0.65rem;">' + booksHtml + '</div>' +
       '</div>';
     }).join('');
+
+    container.querySelectorAll('[data-book-id]').forEach(function (tile) {
+      tile.addEventListener('click', function () {
+        openStrategyQuickLog(Number(this.dataset.bookId), snapshot);
+      });
+    });
+
+    if (state.strategyQuickLogBookId) {
+      var openBook = BT.CatalogRepo.getBookById(state.strategyQuickLogBookId);
+      var openBp = openBook && snapshot.byBook[openBook.id];
+      if (openBook && openBp) {
+        $('strat-ql-summary').textContent =
+          openBp.completedChapters + '/' + openBp.totalChapters + ' capítulos completados · ' +
+          openBp.readVerses + '/' + openBp.totalVerses + ' versículos (' + openBp.versePercent + '%)';
+      }
+    }
   }
 
   function renderAll() {
@@ -415,6 +502,28 @@
     $('strategy-select').addEventListener('change', function () {
       BT.StrategyService.activateStrategy(this.value).then(function () {
         showToast('Estrategia activa actualizada.');
+      }).catch(function (err) {
+        showToast(err.message, true);
+      });
+    });
+
+    $('strat-ql-chapter').addEventListener('change', updateStratQuickLogVerseRange);
+    $('btn-cancel-strat-ql').addEventListener('click', closeStrategyQuickLog);
+    $('strategy-quick-log-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!state.strategyQuickLogBookId) return;
+      var payload = {
+        book_id: state.strategyQuickLogBookId,
+        chapter_id: $('strat-ql-chapter').value,
+        verse_start: $('strat-ql-verse-start').value,
+        verse_end: $('strat-ql-verse-end').value,
+        read_date: $('strat-ql-date').value,
+        status_id: $('strat-ql-status').value,
+        notes: $('strat-ql-notes').value
+      };
+      BT.ReadingService.createLog(payload).then(function () {
+        showToast('Lectura registrada correctamente.');
+        closeStrategyQuickLog();
       }).catch(function (err) {
         showToast(err.message, true);
       });
