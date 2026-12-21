@@ -126,19 +126,6 @@
       });
     },
 
-    /** Actualiza el nombre y la descripción de una estrategia, persiste y notifica cambios. */
-    updateStrategy: function (strategyId, name, description) {
-      name = (name || '').trim();
-      if (!name) throw new Error('Ingresa un nombre para la estrategia.');
-      var target = BT.StrategyRepo.getById(strategyId);
-      if (!target) throw new Error('Estrategia no encontrada.');
-      BT.StrategyRepo.update(strategyId, name, (description || '').trim());
-      return BT.SQLiteClient.persist().then(function () {
-        BT.Events.emit('data:changed', { action: 'strategy_update', id: strategyId });
-        return true;
-      });
-    },
-
     deleteStrategy: function (strategyId) {
       var all = BT.StrategyRepo.list();
       if (all.length <= 1) {

@@ -92,14 +92,6 @@
       return stratId;
     },
 
-    /** Actualiza el nombre y la descripción de una estrategia existente. */
-    update: function (id, name, description) {
-      BT.SQLiteClient.run(
-        'UPDATE reading_strategies SET name = ?, description = ? WHERE id = ?;',
-        [name, description || null, Number(id)]
-      );
-    },
-
     delete: function (strategyId) {
       BT.SQLiteClient.run('DELETE FROM reading_strategies WHERE id = ?;', [Number(strategyId)]);
     }

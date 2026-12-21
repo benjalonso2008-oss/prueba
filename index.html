@@ -55,33 +55,12 @@
           <h2 style="margin:0;">Estrategia de lectura activa</h2>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
             <select id="strategy-select"></select>
-            <button type="button" id="btn-edit-strategy" class="btn btn-sm">Editar nombre</button>
             <button type="button" id="btn-new-strategy" class="btn btn-primary btn-sm">+ Nueva estrategia</button>
             <button type="button" id="btn-delete-strategy" class="btn btn-danger btn-sm">Eliminar</button>
           </div>
         </div>
         <p id="strategy-desc" class="hint" style="margin-top:0;"></p>
         <div id="strategy-stages-container"></div>
-      </div>
-
-      <div id="edit-strategy-card" class="card" style="display:none;">
-        <h2>Editar estrategia</h2>
-        <form id="edit-strategy-form">
-          <div class="form-grid" style="margin-bottom:0.9rem;">
-            <div class="form-group">
-              <label for="edit-strat-name">Nombre de la estrategia</label>
-              <input id="edit-strat-name" type="text" required>
-            </div>
-            <div class="form-group">
-              <label for="edit-strat-desc">Descripción (opcional)</label>
-              <input id="edit-strat-desc" type="text" placeholder="Breve descripción del objetivo">
-            </div>
-          </div>
-          <div class="actions">
-            <button type="submit" class="btn btn-primary">Guardar cambios</button>
-            <button type="button" id="btn-cancel-edit-strategy" class="btn">Cancelar</button>
-          </div>
-        </form>
       </div>
 
       <div id="new-strategy-card" class="card" style="display:none;">
