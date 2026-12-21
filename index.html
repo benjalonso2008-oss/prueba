@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seguimiento de Lectura Bíblica (RVR1960)</title>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-title">
+      <h1>Seguimiento de Lectura Bíblica</h1>
+      <span>Reina-Valera 1960 · SQLite local (offline)</span>
+    </div>
+    <nav class="nav-tabs" aria-label="Navegación principal">
+      <button class="nav-btn active" data-view="resumen">Resumen</button>
+      <button class="nav-btn" data-view="registrar">Registrar</button>
+      <button class="nav-btn" data-view="historial">Historial</button>
+      <button class="nav-btn" data-view="catalogo">Catálogo</button>
+      <button class="nav-btn" data-view="respaldo">Respaldo</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- RESUMEN -->
+    <section id="view-resumen" class="view active">
+      <div id="stats-grid" class="stats-grid"></div>
+      <div class="card">
+        <h2>Últimos registros</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Referencia</th>
+                <th>Estado</th>
+                <th>Versículos</th>
+              </tr>
+            </thead>
+            <tbody id="recent-logs-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGISTRAR -->
+    <section id="view-registrar" class="view">
+      <div class="card">
+        <h2 id="log-form-title">Nuevo registro de lectura</h2>
+        <form id="log-form">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="log-book">Libro</label>
+              <select id="log-book" required></select>
+            </div>
+            <div class="form-group">
+              <label for="log-chapter">Capítulo</label>
+              <select id="log-chapter" required></select>
+            </div>
+            <div class="form-group">
+              <label for="log-verse-start">Versículo inicial</label>
+              <input id="log-verse-start" type="number" min="1" value="1" required>
+            </div>
+            <div class="form-group">
+              <label for="log-verse-end">Versículo final</label>
+              <input id="log-verse-end" type="number" min="1" required>
+            </div>
+            <div class="form-group">
+              <label for="log-date">Fecha de lectura</label>
+              <input id="log-date" type="date" required>
+            </div>
+            <div class="form-group">
+              <label for="log-status">Estado</label>
+              <select id="log-status" required></select>
+            </div>
+            <div class="form-group full">
+              <label for="log-notes">Notas (opcional)</label>
+              <textarea id="log-notes" rows="2" placeholder="Observaciones o reflexiones de la lectura..."></textarea>
+            </div>
+          </div>
+          <div id="verse-hint" class="hint"></div>
+          <div class="actions">
+            <button type="submit" id="log-submit-btn" class="btn btn-primary">Guardar registro</button>
+            <button type="button" id="log-cancel-edit" class="btn" style="display:none;">Cancelar edición</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section id="view-historial" class="view">
+      <div class="card">
+        <h2>Historial de registros</h2>
+        <div class="form-grid" style="margin-bottom:1rem;">
+          <div class="form-group">
+            <label for="filter-testament">Testamento</label>
+            <select id="filter-testament"></select>
+          </div>
+          <div class="form-group">
+            <label for="filter-book">Libro</label>
+            <select id="filter-book"></select>
+          </div>
+          <div class="form-group">
+            <label for="filter-status">Estado</label>
+            <select id="filter-status"></select>
+          </div>
+          <div class="form-group">
+            <label for="filter-from">Desde</label>
+            <input id="filter-from" type="date">
+          </div>
+          <div class="form-group">
+            <label for="filter-to">Hasta</label>
+            <input id="filter-to" type="date">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Referencia</th>
+                <th>Estado</th>
+                <th>Vers.</th>
+                <th>Notas</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section id="view-catalogo" class="view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.9rem;">
+          <h2 style="margin:0;">Catálogo bíblico (66 libros)</h2>
+          <select id="catalog-testament">
+            <option value="">Todos los testamentos</option>
+            <option value="1">Antiguo Testamento (39)</option>
+            <option value="2">Nuevo Testamento (27)</option>
+          </select>
+        </div>
+        <div id="books-grid" class="books-grid"></div>
+      </div>
+      <div id="book-detail-card" class="card" style="display:none;">
+        <h2 id="book-detail-title"></h2>
+        <div id="chapters-grid" class="chapters-grid"></div>
+      </div>
+    </section>
+
+    <!-- RESPALDO -->
+    <section id="view-respaldo" class="view">
+      <div class="card">
+        <h2>Respaldo de base de datos SQLite</h2>
+        <p class="hint">Tus registros se guardan automáticamente en IndexedDB dentro de este navegador. Exporta un archivo <code>.sqlite</code> periódicamente para tener una copia de seguridad portátil.</p>
+        <div class="actions">
+          <button id="btn-export" class="btn btn-primary">Exportar respaldo (.sqlite)</button>
+          <label class="btn" for="input-import">Importar respaldo (.sqlite)</label>
+          <input id="input-import" type="file" accept=".sqlite,.db" style="display:none;">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/vendor/sql-asm.js"></script>
+  <script src="js/core/config.js"></script>
+  <script src="js/core/events.js"></script>
+  <script src="js/db/persistence.js"></script>
+  <script src="js/db/schema.js"></script>
+  <script src="js/db/seed-catalog.js"></script>
+  <script src="js/db/sqlite-client.js"></script>
+  <script src="js/repositories/catalog-repo.js"></script>
+  <script src="js/repositories/reading-repo.js"></script>
+  <script src="js/domain/reference-parser.js"></script>
+  <script src="js/domain/progress-engine.js"></script>
+  <script src="js/services/reading-service.js"></script>
+  <script src="js/services/backup-service.js"></script>
+  <script src="js/ui/app.js"></script>
+</body>
+</html>

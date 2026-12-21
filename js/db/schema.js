@@ -1,0 +1,87 @@
+(function (global) {
+  'use strict';
+
+  var BT = (global.BibleTracker = global.BibleTracker || {});
+  var Config = BT.Config;
+
+  BT.Schema = {
+    apply: function (db) {
+      db.run(
+        'CREATE TABLE IF NOT EXISTS testaments (' +
+          'id INTEGER PRIMARY KEY,' +
+          'code TEXT NOT NULL UNIQUE,' +
+          'name TEXT NOT NULL,' +
+          'sort_order INTEGER NOT NULL' +
+        ');'
+      );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS books (' +
+          'id INTEGER PRIMARY KEY,' +
+          'testament_id INTEGER NOT NULL REFERENCES testaments(id),' +
+          'code TEXT NOT NULL UNIQUE,' +
+          'name TEXT NOT NULL,' +
+          'abbrev TEXT NOT NULL,' +
+          'sort_order INTEGER NOT NULL,' +
+          'chapter_count INTEGER NOT NULL' +
+        ');'
+      );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS chapters (' +
+          'id INTEGER PRIMARY KEY,' +
+          'book_id INTEGER NOT NULL REFERENCES books(id),' +
+          'chapter_number INTEGER NOT NULL,' +
+          'verse_count INTEGER NOT NULL,' +
+          'UNIQUE(book_id, chapter_number)' +
+        ');'
+      );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS reading_statuses (' +
+          'id INTEGER PRIMARY KEY,' +
+          'code TEXT NOT NULL UNIQUE,' +
+          'label TEXT NOT NULL' +
+        ');'
+      );
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS reading_logs (' +
+          'id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+          'book_id INTEGER NOT NULL REFERENCES books(id),' +
+          'chapter_id INTEGER NOT NULL REFERENCES chapters(id),' +
+          'verse_start INTEGER NOT NULL CHECK (verse_start >= 1),' +
+          'verse_end INTEGER NOT NULL CHECK (verse_end >= verse_start),' +
+          'reference_text TEXT NOT NULL,' +
+          'read_date TEXT NOT NULL,' +
+          'status_id INTEGER NOT NULL REFERENCES reading_statuses(id),' +
+          'notes TEXT,' +
+          'created_at TEXT NOT NULL,' +
+          'updated_at TEXT' +
+        ');'
+      );
+
+      db.run('CREATE INDEX IF NOT EXISTS idx_reading_logs_chapter ON reading_logs(chapter_id);');
+      db.run('CREATE INDEX IF NOT EXISTS idx_reading_logs_date ON reading_logs(read_date DESC);');
+
+      db.run(
+        'CREATE TABLE IF NOT EXISTS schema_meta (' +
+          'key TEXT PRIMARY KEY,' +
+          'value TEXT NOT NULL' +
+        ');'
+      );
+
+      db.run(
+        'INSERT OR IGNORE INTO schema_meta (key, value) VALUES (?, ?), (?, ?);',
+        ['schema_version', Config.SCHEMA_VERSION, 'canon_version', Config.CANON_VERSION]
+      );
+
+      db.run(
+        'INSERT OR IGNORE INTO reading_statuses (id, code, label) VALUES ' +
+          '(1, "READ", "Leído"), ' +
+          '(2, "IN_PROGRESS", "En progreso"), ' +
+          '(3, "REREAD", "Relectura");'
+      );
+    }
+  };
+})(window);
