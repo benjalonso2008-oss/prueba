@@ -563,6 +563,28 @@ tbody tr:last-child td {
   font-weight: 600;
 }
 
+/* Completed book card inside Estrategias: gold border & accent, no solid fill */
+.books-grid .chap-box.done {
+  background: var(--surface);
+  border: 1.5px solid var(--gold);
+  color: var(--text);
+  box-shadow: inset 3px 0 0 var(--gold), var(--shadow);
+}
+
+.books-grid .chap-box.done:hover {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.books-grid .chap-box.done > div:first-child {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.books-grid .chap-box.done div[style*="text-muted"] {
+  color: var(--text-muted) !important;
+}
+
 /* =========================
    Toast & Helper Text
    ========================= */
