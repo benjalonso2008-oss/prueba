@@ -77,10 +77,8 @@
 
     var statusSel = $('log-status');
     var filterStatusSel = $('filter-status');
-    var stratQlStatusSel = $('strat-ql-status');
     statusSel.innerHTML = '';
     filterStatusSel.innerHTML = '<option value="">Todos los estados</option>';
-    stratQlStatusSel.innerHTML = '';
     statuses.forEach(function (s) {
       var opt = document.createElement('option');
       opt.value = s.id;
@@ -91,11 +89,6 @@
       fOpt.value = s.id;
       fOpt.textContent = s.label;
       filterStatusSel.appendChild(fOpt);
-
-      var qOpt = document.createElement('option');
-      qOpt.value = s.id;
-      qOpt.textContent = s.label;
-      stratQlStatusSel.appendChild(qOpt);
     });
 
     var filterTestSel = $('filter-testament');
@@ -325,63 +318,80 @@
 
   function updateStratQuickLogVerseRange() {
     var chSel = $('strat-ql-chapter');
+    if (!chSel) return;
     var opt = chSel.options[chSel.selectedIndex];
     var maxV = opt ? Number(opt.dataset.verseCount) : 0;
-    $('strat-ql-verse-hint').textContent = maxV ? 'Rango permitido: 1 a ' + maxV + ' versículos.' : '';
-    $('strat-ql-verse-start').max = maxV || '';
-    $('strat-ql-verse-end').max = maxV || '';
-    $('strat-ql-verse-start').value = '1';
-    $('strat-ql-verse-end').value = maxV ? String(maxV) : '';
+    var hint = $('strat-ql-verse-hint');
+    if (hint) hint.textContent = maxV ? 'Rango permitido: 1 a ' + maxV + ' versículos.' : '';
+    var vStart = $('strat-ql-verse-start');
+    var vEnd = $('strat-ql-verse-end');
+    if (vStart) {
+      vStart.max = maxV || '';
+      vStart.value = '1';
+    }
+    if (vEnd) {
+      vEnd.max = maxV || '';
+      vEnd.value = maxV ? String(maxV) : '';
+    }
   }
 
-  function openStrategyQuickLog(bookId, snapshot) {
-    var book = BT.CatalogRepo.getBookById(bookId);
-    if (!book) return;
-    snapshot = snapshot || BT.ReadingService.getProgressSnapshot();
-    var bp = snapshot.byBook[book.id] || {
-      readVerses: 0,
-      totalVerses: 0,
-      completedChapters: 0,
-      totalChapters: book.chapter_count,
-      versePercent: 0
-    };
-    var chapters = BT.CatalogRepo.getChaptersByBook(book.id);
-
-    state.strategyQuickLogBookId = book.id;
-    $('strat-ql-title').textContent = 'Registrar lectura — ' + book.name;
-    $('strat-ql-summary').textContent =
-      bp.completedChapters + '/' + bp.totalChapters + ' capítulos completados · ' +
-      bp.readVerses + '/' + bp.totalVerses + ' versículos (' + bp.versePercent + '%)';
-
-    var chSel = $('strat-ql-chapter');
-    chSel.innerHTML = '';
+  function buildInlineQuickLogHtml(b, snapshot) {
+    var chapters = BT.CatalogRepo.getChaptersByBook(b.bookId);
     var firstIncompleteId = null;
-    chapters.forEach(function (ch) {
+    var chapterOptions = chapters.map(function (ch) {
       var cp = snapshot.byChapter[ch.id];
       var isDone = cp && cp.completed;
       if (!firstIncompleteId && !isDone) firstIncompleteId = ch.id;
-      var opt = document.createElement('option');
-      opt.value = ch.id;
-      opt.textContent = 'Capítulo ' + ch.chapter_number + ' (' + ch.verse_count + ' vers.)' + (isDone ? ' ✓' : '');
-      opt.dataset.verseCount = ch.verse_count;
-      chSel.appendChild(opt);
+      return { id: ch.id, number: ch.chapter_number, verseCount: ch.verse_count, isDone: isDone };
     });
-    if (firstIncompleteId) chSel.value = firstIncompleteId;
+    var selectedId = firstIncompleteId || (chapterOptions.length ? chapterOptions[0].id : null);
+    var selectedCh = chapterOptions.filter(function (c) { return c.id === selectedId; })[0];
+    var maxV = selectedCh ? selectedCh.verseCount : 0;
 
-    $('strat-ql-date').value = todayISO();
-    $('strat-ql-status').value = '1';
-    $('strat-ql-notes').value = '';
-    updateStratQuickLogVerseRange();
+    var chOptsHtml = chapterOptions.map(function (ch) {
+      return '<option value="' + ch.id + '" data-verse-count="' + ch.verseCount + '"' + (ch.id === selectedId ? ' selected' : '') + '>' +
+        'Capítulo ' + ch.number + ' (' + ch.verseCount + ' vers.)' + (ch.isDone ? ' ✓' : '') +
+      '</option>';
+    }).join('');
 
-    var card = $('strategy-quick-log-card');
-    card.style.display = 'block';
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
+    var statuses = BT.CatalogRepo.getStatuses();
+    var statusOptsHtml = statuses.map(function (s) {
+      return '<option value="' + s.id + '"' + (s.id === 1 ? ' selected' : '') + '>' + escapeHtml(s.label) + '</option>';
+    }).join('');
 
-  function closeStrategyQuickLog() {
-    state.strategyQuickLogBookId = null;
-    $('strategy-quick-log-card').style.display = 'none';
-    $('strategy-quick-log-form').reset();
+    return '<form id="strategy-quick-log-form" style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">' +
+      '<div class="form-grid">' +
+        '<div class="form-group">' +
+          '<label for="strat-ql-chapter">Capítulo</label>' +
+          '<select id="strat-ql-chapter" required>' + chOptsHtml + '</select>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label for="strat-ql-date">Fecha de lectura</label>' +
+          '<input id="strat-ql-date" type="date" value="' + todayISO() + '" required>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label for="strat-ql-verse-start">Versículo inicial</label>' +
+          '<input id="strat-ql-verse-start" type="number" min="1" max="' + (maxV || '') + '" value="1" required>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label for="strat-ql-verse-end">Versículo final</label>' +
+          '<input id="strat-ql-verse-end" type="number" min="1" max="' + (maxV || '') + '" value="' + (maxV || '') + '" required>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label for="strat-ql-status">Estado</label>' +
+          '<select id="strat-ql-status" required>' + statusOptsHtml + '</select>' +
+        '</div>' +
+        '<div class="form-group full">' +
+          '<label for="strat-ql-notes">Notas (opcional)</label>' +
+          '<textarea id="strat-ql-notes" rows="2" placeholder="Observaciones o reflexiones de la lectura..."></textarea>' +
+        '</div>' +
+      '</div>' +
+      '<div id="strat-ql-verse-hint" class="hint">' + (maxV ? 'Rango permitido: 1 a ' + maxV + ' versículos.' : '') + '</div>' +
+      '<div class="actions">' +
+        '<button type="submit" class="btn btn-primary btn-sm">Guardar registro</button>' +
+        '<button type="button" id="btn-cancel-strat-ql" class="btn btn-sm">Cancelar</button>' +
+      '</div>' +
+    '</form>';
   }
 
   function renderEstrategias(snapshot) {
@@ -398,7 +408,7 @@
     if (!active) {
       $('strategy-desc').textContent = '';
       $('strategy-stages-container').innerHTML = '<div class="empty-state">No hay estrategias registradas.</div>';
-      closeStrategyQuickLog();
+      state.strategyQuickLogBookId = null;
       return;
     }
 
@@ -406,8 +416,23 @@
     var container = $('strategy-stages-container');
     container.innerHTML = active.stages.map(function (st) {
       var booksHtml = st.books.map(function (b) {
-        var cls = b.completed ? 'chap-box done' : (b.readVerses > 0 ? 'chap-box partial' : 'chap-box');
-        return '<div class="' + cls + '" data-book-id="' + b.bookId + '" role="button" tabindex="0" style="text-align:left;padding:0.5rem 0.6rem;cursor:pointer;" title="Clic para registrar lectura de ' + escapeHtml(b.bookName) + '">' +
+        var isExpanded = state.strategyQuickLogBookId === b.bookId;
+        var cls = (b.completed ? 'chap-box done' : (b.readVerses > 0 ? 'chap-box partial' : 'chap-box')) +
+          (isExpanded ? ' strategy-book-expanded' : '');
+
+        if (isExpanded) {
+          return '<div class="' + cls + '" style="grid-column:1 / -1;text-align:left;padding:0.85rem 1rem;cursor:default;">' +
+            '<div data-toggle-book-id="' + b.bookId + '" role="button" tabindex="0" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;cursor:pointer;" title="Clic para cerrar">' +
+              '<div style="font-weight:700;font-size:0.98rem;">' + escapeHtml(b.bookName) + '</div>' +
+              '<div style="font-size:0.78rem;color:var(--text-muted);">' +
+                b.completedChapters + '/' + b.totalChapters + ' cap. · ' + b.readVerses + '/' + b.totalVerses + ' vers. (' + b.versePercent + '%) · ▴' +
+              '</div>' +
+            '</div>' +
+            buildInlineQuickLogHtml(b, snapshot) +
+          '</div>';
+        }
+
+        return '<div class="' + cls + '" data-toggle-book-id="' + b.bookId + '" role="button" tabindex="0" style="text-align:left;padding:0.5rem 0.6rem;cursor:pointer;" title="Clic para registrar lectura de ' + escapeHtml(b.bookName) + '">' +
           '<div style="font-weight:600;">' + escapeHtml(b.bookName) + '</div>' +
           '<div style="font-size:0.74rem;color:var(--text-muted);">' + b.completedChapters + '/' + b.totalChapters + ' cap. · ' + b.versePercent + '%</div>' +
         '</div>';
@@ -423,20 +448,48 @@
       '</div>';
     }).join('');
 
-    container.querySelectorAll('[data-book-id]').forEach(function (tile) {
-      tile.addEventListener('click', function () {
-        openStrategyQuickLog(Number(this.dataset.bookId), snapshot);
+    container.querySelectorAll('[data-toggle-book-id]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var bookId = Number(this.dataset.toggleBookId);
+        state.strategyQuickLogBookId = state.strategyQuickLogBookId === bookId ? null : bookId;
+        renderEstrategias(snapshot);
+        if (state.strategyQuickLogBookId) {
+          var expanded = container.querySelector('.strategy-book-expanded');
+          if (expanded) expanded.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       });
     });
 
-    if (state.strategyQuickLogBookId) {
-      var openBook = BT.CatalogRepo.getBookById(state.strategyQuickLogBookId);
-      var openBp = openBook && snapshot.byBook[openBook.id];
-      if (openBook && openBp) {
-        $('strat-ql-summary').textContent =
-          openBp.completedChapters + '/' + openBp.totalChapters + ' capítulos completados · ' +
-          openBp.readVerses + '/' + openBp.totalVerses + ' versículos (' + openBp.versePercent + '%)';
+    var qlForm = $('strategy-quick-log-form');
+    if (qlForm) {
+      var chSel = $('strat-ql-chapter');
+      if (chSel) chSel.addEventListener('change', updateStratQuickLogVerseRange);
+      var cancelBtn = $('btn-cancel-strat-ql');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', function () {
+          state.strategyQuickLogBookId = null;
+          renderEstrategias(snapshot);
+        });
       }
+      qlForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!state.strategyQuickLogBookId) return;
+        var payload = {
+          book_id: state.strategyQuickLogBookId,
+          chapter_id: $('strat-ql-chapter').value,
+          verse_start: $('strat-ql-verse-start').value,
+          verse_end: $('strat-ql-verse-end').value,
+          read_date: $('strat-ql-date').value,
+          status_id: $('strat-ql-status').value,
+          notes: $('strat-ql-notes').value
+        };
+        BT.ReadingService.createLog(payload).then(function () {
+          state.strategyQuickLogBookId = null;
+          showToast('Lectura registrada correctamente.');
+        }).catch(function (err) {
+          showToast(err.message, true);
+        });
+      });
     }
   }
 
@@ -502,28 +555,6 @@
     $('strategy-select').addEventListener('change', function () {
       BT.StrategyService.activateStrategy(this.value).then(function () {
         showToast('Estrategia activa actualizada.');
-      }).catch(function (err) {
-        showToast(err.message, true);
-      });
-    });
-
-    $('strat-ql-chapter').addEventListener('change', updateStratQuickLogVerseRange);
-    $('btn-cancel-strat-ql').addEventListener('click', closeStrategyQuickLog);
-    $('strategy-quick-log-form').addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!state.strategyQuickLogBookId) return;
-      var payload = {
-        book_id: state.strategyQuickLogBookId,
-        chapter_id: $('strat-ql-chapter').value,
-        verse_start: $('strat-ql-verse-start').value,
-        verse_end: $('strat-ql-verse-end').value,
-        read_date: $('strat-ql-date').value,
-        status_id: $('strat-ql-status').value,
-        notes: $('strat-ql-notes').value
-      };
-      BT.ReadingService.createLog(payload).then(function () {
-        showToast('Lectura registrada correctamente.');
-        closeStrategyQuickLog();
       }).catch(function (err) {
         showToast(err.message, true);
       });
