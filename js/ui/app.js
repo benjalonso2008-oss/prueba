@@ -359,6 +359,26 @@
       return '<option value="' + s.id + '"' + (s.id === 1 ? ' selected' : '') + '>' + escapeHtml(s.label) + '</option>';
     }).join('');
 
+    var logs = BT.ReadingService.listLogs({ bookId: b.bookId });
+    var logsHtml;
+    if (!logs.length) {
+      logsHtml = '<div class="hint" style="margin:0.4rem 0 0;">Aún no hay registros para este libro.</div>';
+    } else {
+      logsHtml = '<div class="table-wrap" style="margin-top:0.4rem;"><table>' +
+        '<thead><tr><th>Fecha</th><th>Referencia</th><th>Estado</th><th>Vers.</th><th>Acción</th></tr></thead>' +
+        '<tbody>' +
+        logs.map(function (r) {
+          return '<tr>' +
+            '<td>' + r.read_date + '</td>' +
+            '<td><strong>' + escapeHtml(r.reference_text) + '</strong></td>' +
+            '<td><span class="' + badgeClass(r.status_code) + '">' + escapeHtml(r.status_label) + '</span></td>' +
+            '<td>' + (r.verse_end - r.verse_start + 1) + '</td>' +
+            '<td><button type="button" class="btn btn-sm btn-danger" data-strat-del="' + r.id + '">Eliminar</button></td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+    }
+
     return '<form id="strategy-quick-log-form" style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">' +
       '<div class="form-grid">' +
         '<div class="form-group">' +
@@ -391,7 +411,11 @@
         '<button type="submit" class="btn btn-primary btn-sm">Guardar registro</button>' +
         '<button type="button" id="btn-cancel-strat-ql" class="btn btn-sm">Cancelar</button>' +
       '</div>' +
-    '</form>';
+    '</form>' +
+    '<div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);">' +
+      '<div style="font-size:0.82rem;font-weight:600;color:var(--text-muted);">Registros de este libro</div>' +
+      logsHtml +
+    '</div>';
   }
 
   function renderEstrategias(snapshot) {
@@ -457,6 +481,20 @@
           var expanded = container.querySelector('.strategy-book-expanded');
           if (expanded) expanded.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
+      });
+    });
+
+    container.querySelectorAll('[data-strat-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = Number(this.dataset.stratDel);
+        var row = BT.ReadingRepo.getById(id);
+        if (!row) return;
+        if (!global.confirm('¿Eliminar el registro "' + row.reference_text + '" (' + row.read_date + ')?')) return;
+        BT.ReadingService.deleteLog(id).then(function () {
+          showToast('Registro eliminado.');
+        }).catch(function (err) {
+          showToast(err.message, true);
+        });
       });
     });
 
