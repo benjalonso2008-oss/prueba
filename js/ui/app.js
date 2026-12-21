@@ -689,10 +689,33 @@
     });
 
     BT.Events.on('data:changed', renderAll);
+
+    var themeBtn = $('btn-theme-toggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { global.localStorage.setItem('bt_theme', next); } catch (e) {}
+      });
+    }
+  }
+
+  function applyTheme(theme) {
+    var isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    var btn = $('btn-theme-toggle');
+    if (btn) btn.textContent = isDark ? 'Claro' : 'Oscuro';
+  }
+
+  function initTheme() {
+    var saved = 'light';
+    try { saved = global.localStorage.getItem('bt_theme') || 'light'; } catch (e) {}
+    applyTheme(saved);
   }
 
   BT.App = {
     init: function () {
+      initTheme();
       BT.SQLiteClient.init().then(function () {
         populateSelects();
         bindEvents();
