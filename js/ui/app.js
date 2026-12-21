@@ -684,7 +684,36 @@
       });
     });
 
+    $('btn-edit-strategy').addEventListener('click', function () {
+      var id = Number($('strategy-select').value);
+      var current = BT.StrategyRepo.getById(id);
+      if (!current) return;
+      $('new-strategy-card').style.display = 'none';
+      $('edit-strat-name').value = current.name || '';
+      $('edit-strat-desc').value = current.description || '';
+      $('edit-strategy-card').style.display = 'block';
+      $('edit-strat-name').focus();
+    });
+
+    $('btn-cancel-edit-strategy').addEventListener('click', function () {
+      $('edit-strategy-card').style.display = 'none';
+      $('edit-strategy-form').reset();
+    });
+
+    $('edit-strategy-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = Number($('strategy-select').value);
+      BT.StrategyService.updateStrategy(id, $('edit-strat-name').value, $('edit-strat-desc').value).then(function () {
+        $('edit-strategy-card').style.display = 'none';
+        $('edit-strategy-form').reset();
+        showToast('Estrategia actualizada.');
+      }).catch(function (err) {
+        showToast(err.message, true);
+      });
+    });
+
     $('btn-new-strategy').addEventListener('click', function () {
+      $('edit-strategy-card').style.display = 'none';
       $('new-strategy-card').style.display = 'block';
       $('strat-name').focus();
     });
