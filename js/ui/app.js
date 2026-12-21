@@ -414,9 +414,30 @@
 
     $('strategy-desc').textContent = active.strategy.description || '';
     var container = $('strategy-stages-container');
+
+    // Aplana la lista ordenada de libros de todas las etapas para validar orden secuencial.
+    var orderedBooks = [];
+    var bookMetaById = {};
+    active.stages.forEach(function (st) {
+      st.books.forEach(function (b) {
+        orderedBooks.push(b);
+      });
+    });
+    orderedBooks.forEach(function (b, idx) {
+      var prevBook = idx > 0 ? orderedBooks[idx - 1] : null;
+      var nextBook = idx < orderedBooks.length - 1 ? orderedBooks[idx + 1] : null;
+      bookMetaById[b.bookId] = {
+        prevBook: prevBook,
+        nextBook: nextBook,
+        isLocked: prevBook !== null && !prevBook.completed
+      };
+    });
+
     container.innerHTML = active.stages.map(function (st) {
       var booksHtml = st.books.map(function (b) {
-        var isExpanded = state.strategyQuickLogBookId === b.bookId;
+        var meta = bookMetaById[b.bookId];
+        var isLocked = meta && meta.isLocked;
+        var isExpanded = !isLocked && state.strategyQuickLogBookId === b.bookId;
         var cls = (b.completed ? 'chap-box done' : (b.readVerses > 0 ? 'chap-box partial' : 'chap-box')) +
           (isExpanded ? ' strategy-book-expanded' : '');
 
@@ -429,6 +450,13 @@
               '</div>' +
             '</div>' +
             buildInlineChaptersGridHtml(b, snapshot) +
+          '</div>';
+        }
+
+        if (isLocked) {
+          return '<div class="' + cls + '" data-locked-book-id="' + b.bookId + '" role="button" tabindex="0" style="text-align:left;padding:0.5rem 0.6rem;opacity:0.55;cursor:not-allowed;" title="Completa primero ' + escapeHtml(meta.prevBook.bookName) + '">' +
+            '<div style="font-weight:600;">🔒 ' + escapeHtml(b.bookName) + '</div>' +
+            '<div style="font-size:0.74rem;color:var(--text-muted);">' + b.completedChapters + '/' + b.totalChapters + ' cap. · ' + b.versePercent + '%</div>' +
           '</div>';
         }
 
@@ -447,6 +475,17 @@
         '<div class="books-grid" style="margin-top:0.65rem;">' + booksHtml + '</div>' +
       '</div>';
     }).join('');
+
+    container.querySelectorAll('[data-locked-book-id]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var bookId = Number(this.dataset.lockedBookId);
+        var meta = bookMetaById[bookId];
+        var current = orderedBooks.filter(function (bk) { return bk.bookId === bookId; })[0];
+        if (meta && meta.prevBook && current) {
+          showToast('Primero debes completar "' + meta.prevBook.bookName + '" para avanzar a "' + current.bookName + '".', true);
+        }
+      });
+    });
 
     container.querySelectorAll('[data-toggle-book-id]').forEach(function (el) {
       el.addEventListener('click', function () {
@@ -494,6 +533,11 @@
           return;
         }
         if (chState === 'done-last') {
+          var meta = bookMetaById[bookId];
+          if (meta && meta.nextBook && meta.nextBook.readVerses > 0) {
+            showToast('Para mantener el orden, primero desmarca "' + meta.nextBook.bookName + '".', true);
+            return;
+          }
           var chapterLogs = BT.ReadingService.listLogs({ bookId: bookId }).filter(function (r) {
             return r.chapter_id === chId;
           });
