@@ -1,3 +1,8 @@
+/**
+ * Cliente SQLite en el navegador (basado en sql-asm.js).
+ * Administra la inicialización, consultas parametrizadas, exportación,
+ * validación de respaldos y persistencia automática en IndexedDB.
+ */
 (function (global) {
   'use strict';
 
@@ -5,6 +10,7 @@
   var SQLModule = null;
   var db = null;
 
+  /** Convierte todas las filas de un statement preparado en un arreglo de objetos. */
   function rowsFromStmt(stmt) {
     var rows = [];
     while (stmt.step()) {
@@ -15,6 +21,7 @@
   }
 
   BT.SQLiteClient = {
+    /** Inicializa el motor SQLite, carga los datos de IndexedDB o siembra la BD nueva. */
     init: function () {
       if (typeof global.initSqlJs !== 'function') {
         return Promise.reject(new Error('No se encontró sql-asm.js (initSqlJs).'));

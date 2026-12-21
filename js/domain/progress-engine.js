@@ -1,8 +1,14 @@
+/**
+ * Motor de cálculo de progreso bíblico sin doble conteo.
+ * Fusiona intervalos de versículos solapados o contiguos para obtener
+ * el progreso real por capítulo, libro, testamento y Biblia completa.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
+  /** Fusiona intervalos [inicio, fin] solapados o adyacentes en rangos disjuntos. */
   function mergeIntervals(intervals) {
     if (!intervals || !intervals.length) return [];
     var sorted = intervals.slice().sort(function (a, b) {

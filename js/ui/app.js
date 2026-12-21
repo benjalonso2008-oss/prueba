@@ -1,7 +1,13 @@
+/**
+ * Controlador principal de la interfaz de usuario (UI).
+ * Conecta las vistas HTML (Resumen, Estrategias, Registrar, Historial, Catálogo, Respaldo)
+ * con los servicios de negocio y repositorios de solo lectura sin acoplar SQLite a la UI.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
+  // Estado en memoria de la interfaz (vista activa, edición en curso y filtros).
   var state = {
     activeView: 'resumen',
     editingId: null,

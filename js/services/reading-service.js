@@ -1,8 +1,13 @@
+/**
+ * Servicio de aplicación para la gestión de registros de lectura y cálculo de progreso.
+ * Coordina validación de dominio, persistencia en IndexedDB y emisión de eventos `data:changed`.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
+  /** Valida los datos ingresados por el usuario y construye el objeto listo para SQLite. */
   function validateAndBuild(input) {
     var book = BT.CatalogRepo.getBookById(input.book_id);
     if (!book) throw new Error('Selecciona un libro válido.');

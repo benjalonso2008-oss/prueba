@@ -1,8 +1,13 @@
+/**
+ * Semilla inicial de estrategias de lectura.
+ * Inserta el "Plan por Etapas (7 etapas)" la primera vez que se inicia la base de datos.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
+  // Orden pedagógico de los 66 libros agrupados en 7 etapas.
   var DEFAULT_STAGES = [
     { name: 'Etapa 1 — Jesús y la Iglesia', codes: ['JHN', 'MRK', 'LUK', 'MAT', 'ACT'] },
     { name: 'Etapa 2 — Fundamentos de la fe', codes: ['ROM', 'EPH', 'PHP', 'COL', 'GAL', 'JAS', '1PE', '1JN'] },
@@ -14,6 +19,7 @@
   ];
 
   BT.SeedStrategies = {
+    /** Crea la estrategia predeterminada únicamente si no existen estrategias registradas. */
     ensureDefault: function (db) {
       var res = db.exec('SELECT COUNT(*) AS cnt FROM reading_strategies;');
       var count = (res.length && res[0].values.length) ? res[0].values[0][0] : 0;

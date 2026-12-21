@@ -1,9 +1,15 @@
+/**
+ * Capa de persistencia en IndexedDB.
+ * Guarda, carga y elimina el archivo binario SQLite (Uint8Array) para conservar
+ * los datos entre sesiones del navegador funcionando 100% offline bajo file://.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
   var Config = BT.Config;
 
+  /** Abre la base de datos IndexedDB y crea el object store si aún no existe. */
   function openIDB() {
     return new Promise(function (resolve, reject) {
       if (!global.indexedDB) {
@@ -27,6 +33,7 @@
   }
 
   BT.Persistence = {
+    /** Recupera los bytes de la base SQLite almacenada o null si es la primera vez. */
     load: function () {
       return openIDB().then(function (db) {
         return new Promise(function (resolve, reject) {
@@ -45,6 +52,7 @@
       });
     },
 
+    /** Persiste los bytes exportados de SQLite en IndexedDB. */
     save: function (uint8Array) {
       return openIDB().then(function (db) {
         return new Promise(function (resolve, reject) {
@@ -63,6 +71,7 @@
       });
     },
 
+    /** Elimina la base de datos guardada en IndexedDB. */
     clear: function () {
       return openIDB().then(function (db) {
         return new Promise(function (resolve, reject) {

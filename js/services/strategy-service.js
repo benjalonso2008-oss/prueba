@@ -1,8 +1,14 @@
+/**
+ * Servicio de aplicación para estrategias y planes de lectura por etapas.
+ * Calcula el avance por etapa/libro, determina la siguiente lectura pendiente
+ * y coordina la persistencia y notificación de cambios.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
+  /** Calcula un porcentaje redondeado a 1 decimal. */
   function pct(part, total) {
     if (!total) return 0;
     return Math.round((part / total) * 1000) / 10;

@@ -1,9 +1,14 @@
+/**
+ * Repositorio CRUD de registros personales de lectura (`reading_logs`).
+ * Todas las operaciones usan consultas SQL parametrizadas contra SQLite.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
   BT.ReadingRepo = {
+    /** Inserta un nuevo registro de lectura y devuelve su ID autogenerado. */
     create: function (entry) {
       BT.SQLiteClient.run(
         'INSERT INTO reading_logs ' +

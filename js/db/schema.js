@@ -1,3 +1,8 @@
+/**
+ * Definición del esquema relacional SQLite de la aplicación.
+ * Mantiene separados el catálogo bíblico (testaments, books, chapters),
+ * los registros personales (reading_logs), metadatos y estrategias de lectura.
+ */
 (function (global) {
   'use strict';
 
@@ -5,6 +10,7 @@
   var Config = BT.Config;
 
   BT.Schema = {
+    /** Crea las tablas, índices y datos base necesarios de forma idempotente. */
     apply: function (db) {
       db.run(
         'CREATE TABLE IF NOT EXISTS testaments (' +

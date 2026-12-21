@@ -1,3 +1,7 @@
+/**
+ * Configuración global de la aplicación Seguimiento de Lectura Bíblica.
+ * Centraliza constantes de versión, canon bíblico, IndexedDB y prefijo de respaldos.
+ */
 (function (global) {
   'use strict';
 

@@ -1,9 +1,14 @@
+/**
+ * Repositorio de estrategias de lectura (`reading_strategies`, `strategy_stages`, `strategy_books`).
+ * Administra la creación, activación, consulta y eliminación de planes por etapas.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
   BT.StrategyRepo = {
+    /** Lista todas las estrategias, priorizando la activa al inicio. */
     list: function () {
       return BT.SQLiteClient.query(
         'SELECT id, name, description, is_active, created_at FROM reading_strategies ORDER BY is_active DESC, id ASC;'

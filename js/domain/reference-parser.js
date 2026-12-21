@@ -1,9 +1,13 @@
+/**
+ * Utilidades de dominio para formatear y validar referencias bíblicas y fechas ISO.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
   BT.ReferenceParser = {
+    /** Formatea una referencia legible, ej. "Juan 3:16" o "Génesis 1:1-31". */
     format: function (bookName, chapterNumber, verseStart, verseEnd) {
       if (verseStart === verseEnd) {
         return bookName + ' ' + chapterNumber + ':' + verseStart;
@@ -11,6 +15,7 @@
       return bookName + ' ' + chapterNumber + ':' + verseStart + '-' + verseEnd;
     },
 
+    /** Valida que el rango de versículos sea entero, coherente y esté dentro del capítulo. */
     validateRange: function (verseStart, verseEnd, maxVerses) {
       var start = Number(verseStart);
       var end = Number(verseEnd);

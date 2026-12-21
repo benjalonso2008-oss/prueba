@@ -1,3 +1,7 @@
+/**
+ * Semilla del catálogo bíblico estructural (Reina-Valera 1960).
+ * Puebla las tablas `testaments`, `books` y `chapters` con los 66 libros y 1.189 capítulos.
+ */
 (function (global) {
   'use strict';
 

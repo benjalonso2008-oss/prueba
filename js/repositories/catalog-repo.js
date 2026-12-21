@@ -1,9 +1,14 @@
+/**
+ * Repositorio de solo lectura para el catálogo bíblico de referencia.
+ * Expone consultas sobre testamentos, libros, capítulos y estados de lectura.
+ */
 (function (global) {
   'use strict';
 
   var BT = (global.BibleTracker = global.BibleTracker || {});
 
   BT.CatalogRepo = {
+    /** Obtiene la lista de testamentos ordenados. */
     getTestaments: function () {
       return BT.SQLiteClient.query(
         'SELECT id, code, name, sort_order FROM testaments ORDER BY sort_order;'
