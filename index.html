@@ -19,6 +19,7 @@
       <button class="nav-btn" data-view="registrar">Registrar</button>
       <button class="nav-btn" data-view="historial">Historial</button>
       <button class="nav-btn" data-view="catalogo">Catálogo</button>
+      <button class="nav-btn" data-view="general">General</button>
       <button class="nav-btn" data-view="respaldo">Respaldo</button>
       <button type="button" id="btn-theme-toggle" class="btn btn-sm" title="Cambiar modo claro/oscuro" aria-label="Cambiar tema">Oscuro</button>
     </nav>
@@ -195,6 +196,27 @@
       <div id="book-detail-card" class="card" style="display:none;">
         <h2 id="book-detail-title"></h2>
         <div id="chapters-grid" class="chapters-grid"></div>
+      </div>
+    </section>
+
+    <!-- REGISTRO GENERAL (conteo ilimitado de lecturas por capítulo) -->
+    <section id="view-general" class="view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.9rem;">
+          <div>
+            <h2 style="margin:0;">Registro general de lecturas</h2>
+            <p class="hint" style="margin:0.2rem 0 0;">Conteo total de veces que has leído cada capítulo (sin límites ni porcentajes).</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <select id="general-testament">
+              <option value="">Todos los testamentos</option>
+              <option value="1">Antiguo Testamento (39)</option>
+              <option value="2">Nuevo Testamento (27)</option>
+            </select>
+            <input id="general-search" type="search" placeholder="Buscar libro..." style="min-width:180px;">
+          </div>
+        </div>
+        <div id="general-books-list"></div>
       </div>
     </section>
 

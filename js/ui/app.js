@@ -554,11 +554,67 @@
     });
   }
 
+  /**
+   * Renderiza la vista "General": todos los libros y capítulos con el conteo
+   * exacto de veces leídas (sin porcentajes, barras, checks ni bloqueo secuencial).
+   */
+  function renderGeneral() {
+    var listEl = $('general-books-list');
+    if (!listEl) return;
+
+    var testamentFilter = $('general-testament') ? $('general-testament').value : '';
+    var search = $('general-search') ? $('general-search').value.trim().toLowerCase() : '';
+    var books = BT.CatalogRepo.getBooks(testamentFilter || null);
+    if (search) {
+      books = books.filter(function (b) {
+        return b.name.toLowerCase().indexOf(search) !== -1 ||
+          b.abbrev.toLowerCase().indexOf(search) !== -1;
+      });
+    }
+
+    if (!books.length) {
+      listEl.innerHTML = '<div class="empty-state">No se encontraron libros con ese filtro.</div>';
+      return;
+    }
+
+    var countsRows = BT.ReadingRepo.getChapterReadCounts();
+    var countByChapter = {};
+    var totalByBook = {};
+    countsRows.forEach(function (row) {
+      countByChapter[row.chapter_id] = row.read_count;
+      totalByBook[row.book_id] = (totalByBook[row.book_id] || 0) + row.read_count;
+    });
+
+    listEl.innerHTML = books.map(function (b) {
+      var chapters = BT.CatalogRepo.getChaptersByBook(b.id);
+      var bookTotal = totalByBook[b.id] || 0;
+      var totalLabel = bookTotal === 1 ? '1 lectura total' : (bookTotal + ' lecturas totales');
+
+      var chHtml = chapters.map(function (ch) {
+        var count = countByChapter[ch.id] || 0;
+        var cls = count > 0 ? 'chap-box partial' : 'chap-box';
+        return '<div class="' + cls + '" title="Capítulo ' + ch.chapter_number + ' leído ' + count + (count === 1 ? ' vez' : ' veces') + '">' +
+          '<div>Cap. ' + ch.chapter_number + '</div>' +
+          '<div style="font-weight:700;">' + count + '×</div>' +
+        '</div>';
+      }).join('');
+
+      return '<div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--border);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">' +
+          '<strong style="font-family:var(--font-serif, Georgia, serif);font-size:1.05rem;">' + escapeHtml(b.name) + '</strong>' +
+          '<span class="hint" style="margin:0;">' + totalLabel + '</span>' +
+        '</div>' +
+        '<div class="chapters-grid">' + chHtml + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
   function renderAll() {
     var snapshot = BT.ReadingService.getProgressSnapshot();
     renderResumen(snapshot);
     renderEstrategias(snapshot);
     renderCatalogo(snapshot);
+    renderGeneral();
     renderHistorial();
   }
 
@@ -612,6 +668,13 @@
       state.catalogTestamentFilter = this.value;
       renderCatalogo(BT.ReadingService.getProgressSnapshot());
     });
+
+    if ($('general-testament')) {
+      $('general-testament').addEventListener('change', renderGeneral);
+    }
+    if ($('general-search')) {
+      $('general-search').addEventListener('input', renderGeneral);
+    }
 
     $('strategy-select').addEventListener('change', function () {
       BT.StrategyService.activateStrategy(this.value).then(function () {

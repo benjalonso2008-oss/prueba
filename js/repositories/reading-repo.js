@@ -109,10 +109,18 @@
       return BT.SQLiteClient.query(sql, params);
     },
 
+    /** Devuelve todos los rangos de versículos registrados para el motor de progreso. */
     getAllRanges: function () {
       return BT.SQLiteClient.query(
         'SELECT r.chapter_id, r.book_id, b.testament_id, r.verse_start, r.verse_end ' +
         'FROM reading_logs r JOIN books b ON b.id = r.book_id;'
+      );
+    },
+
+    /** Cuenta cuántas veces aparece cada capítulo en reading_logs (conteo ilimitado). */
+    getChapterReadCounts: function () {
+      return BT.SQLiteClient.query(
+        'SELECT chapter_id, book_id, COUNT(*) AS read_count FROM reading_logs GROUP BY chapter_id;'
       );
     }
   };
