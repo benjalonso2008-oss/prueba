@@ -322,105 +322,75 @@
     });
   }
 
-  function updateStratQuickLogVerseRange() {
-    var chSel = $('strat-ql-chapter');
-    if (!chSel) return;
-    var opt = chSel.options[chSel.selectedIndex];
-    var maxV = opt ? Number(opt.dataset.verseCount) : 0;
-    var hint = $('strat-ql-verse-hint');
-    if (hint) hint.textContent = maxV ? 'Rango permitido: 1 a ' + maxV + ' versículos.' : '';
-    var vStart = $('strat-ql-verse-start');
-    var vEnd = $('strat-ql-verse-end');
-    if (vStart) {
-      vStart.max = maxV || '';
-      vStart.value = '1';
-    }
-    if (vEnd) {
-      vEnd.max = maxV || '';
-      vEnd.value = maxV ? String(maxV) : '';
-    }
-  }
-
-  function buildInlineQuickLogHtml(b, snapshot) {
+  /**
+   * Construye la cuadrícula interactiva de capítulos para un libro expandido en Estrategias.
+   * Aplica orden secuencial estricto:
+   * - Completado (done): con ✓ (solo se puede desmarcar el último capítulo completado).
+   * - Siguiente disponible (partial): resaltado, un clic marca el capítulo completo.
+   * - Futuro bloqueado: opaco con cursor not-allowed.
+   */
+  function buildInlineChaptersGridHtml(b, snapshot) {
     var chapters = BT.CatalogRepo.getChaptersByBook(b.bookId);
-    var firstIncompleteId = null;
-    var chapterOptions = chapters.map(function (ch) {
+    var firstPendingIdx = -1;
+    var lastCompletedIdx = -1;
+
+    for (var i = 0; i < chapters.length; i++) {
+      var cp = snapshot.byChapter[chapters[i].id];
+      var isDone = cp && cp.completed;
+      if (isDone) {
+        lastCompletedIdx = i;
+      } else if (firstPendingIdx === -1) {
+        firstPendingIdx = i;
+      }
+    }
+
+    var cellsHtml = chapters.map(function (ch, idx) {
       var cp = snapshot.byChapter[ch.id];
       var isDone = cp && cp.completed;
-      if (!firstIncompleteId && !isDone) firstIncompleteId = ch.id;
-      return { id: ch.id, number: ch.chapter_number, verseCount: ch.verse_count, isDone: isDone };
-    });
-    var selectedId = firstIncompleteId || (chapterOptions.length ? chapterOptions[0].id : null);
-    var selectedCh = chapterOptions.filter(function (c) { return c.id === selectedId; })[0];
-    var maxV = selectedCh ? selectedCh.verseCount : 0;
+      var isNext = idx === firstPendingIdx;
+      var prevNum = idx > 0 ? chapters[idx - 1].chapter_number : 0;
 
-    var chOptsHtml = chapterOptions.map(function (ch) {
-      return '<option value="' + ch.id + '" data-verse-count="' + ch.verseCount + '"' + (ch.id === selectedId ? ' selected' : '') + '>' +
-        'Capítulo ' + ch.number + ' (' + ch.verseCount + ' vers.)' + (ch.isDone ? ' ✓' : '') +
-      '</option>';
+      if (isDone) {
+        var canUnmark = idx === lastCompletedIdx;
+        return '<div class="chap-box done" ' +
+          'data-strat-ch-id="' + ch.id + '" ' +
+          'data-strat-ch-num="' + ch.chapter_number + '" ' +
+          'data-strat-ch-state="' + (canUnmark ? 'done-last' : 'done-locked') + '" ' +
+          'data-strat-book-id="' + b.bookId + '" ' +
+          'data-strat-last-num="' + (lastCompletedIdx >= 0 ? chapters[lastCompletedIdx].chapter_number : 0) + '" ' +
+          'role="button" tabindex="0" style="cursor:pointer;" ' +
+          'title="' + (canUnmark ? 'Clic para desmarcar Cap. ' + ch.chapter_number : 'Desmarca primero el Cap. ' + chapters[lastCompletedIdx].chapter_number) + '">' +
+          '<div>Cap. ' + ch.chapter_number + ' ✓</div>' +
+        '</div>';
+      }
+
+      if (isNext) {
+        return '<div class="chap-box partial" ' +
+          'data-strat-ch-id="' + ch.id + '" ' +
+          'data-strat-ch-num="' + ch.chapter_number + '" ' +
+          'data-strat-ch-verses="' + ch.verse_count + '" ' +
+          'data-strat-ch-state="next" ' +
+          'data-strat-book-id="' + b.bookId + '" ' +
+          'role="button" tabindex="0" style="cursor:pointer;font-weight:700;" ' +
+          'title="Clic para marcar Cap. ' + ch.chapter_number + ' como leído">' +
+          '<div>Cap. ' + ch.chapter_number + '</div>' +
+        '</div>';
+      }
+
+      return '<div class="chap-box" ' +
+        'data-strat-ch-id="' + ch.id + '" ' +
+        'data-strat-ch-num="' + ch.chapter_number + '" ' +
+        'data-strat-ch-state="locked" ' +
+        'data-strat-prev-num="' + prevNum + '" ' +
+        'role="button" tabindex="0" style="opacity:0.5;cursor:not-allowed;" ' +
+        'title="Primero debes marcar el Cap. ' + prevNum + '">' +
+        '<div>Cap. ' + ch.chapter_number + '</div>' +
+      '</div>';
     }).join('');
 
-    var statuses = BT.CatalogRepo.getStatuses();
-    var statusOptsHtml = statuses.map(function (s) {
-      return '<option value="' + s.id + '"' + (s.id === 1 ? ' selected' : '') + '>' + escapeHtml(s.label) + '</option>';
-    }).join('');
-
-    var logs = BT.ReadingService.listLogs({ bookId: b.bookId });
-    var logsHtml;
-    if (!logs.length) {
-      logsHtml = '<div class="hint" style="margin:0.4rem 0 0;">Aún no hay registros para este libro.</div>';
-    } else {
-      logsHtml = '<div class="table-wrap" style="margin-top:0.4rem;"><table>' +
-        '<thead><tr><th>Fecha</th><th>Referencia</th><th>Estado</th><th>Vers.</th><th>Acción</th></tr></thead>' +
-        '<tbody>' +
-        logs.map(function (r) {
-          return '<tr>' +
-            '<td>' + r.read_date + '</td>' +
-            '<td><strong>' + escapeHtml(r.reference_text) + '</strong></td>' +
-            '<td><span class="' + badgeClass(r.status_code) + '">' + escapeHtml(r.status_label) + '</span></td>' +
-            '<td>' + (r.verse_end - r.verse_start + 1) + '</td>' +
-            '<td><button type="button" class="btn btn-sm btn-danger" data-strat-del="' + r.id + '">Eliminar</button></td>' +
-          '</tr>';
-        }).join('') +
-        '</tbody></table></div>';
-    }
-
-    return '<form id="strategy-quick-log-form" style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">' +
-      '<div class="form-grid">' +
-        '<div class="form-group">' +
-          '<label for="strat-ql-chapter">Capítulo</label>' +
-          '<select id="strat-ql-chapter" required>' + chOptsHtml + '</select>' +
-        '</div>' +
-        '<div class="form-group">' +
-          '<label for="strat-ql-date">Fecha de lectura</label>' +
-          '<input id="strat-ql-date" type="date" value="' + todayISO() + '" required>' +
-        '</div>' +
-        '<div class="form-group">' +
-          '<label for="strat-ql-verse-start">Versículo inicial</label>' +
-          '<input id="strat-ql-verse-start" type="number" min="1" max="' + (maxV || '') + '" value="1" required>' +
-        '</div>' +
-        '<div class="form-group">' +
-          '<label for="strat-ql-verse-end">Versículo final</label>' +
-          '<input id="strat-ql-verse-end" type="number" min="1" max="' + (maxV || '') + '" value="' + (maxV || '') + '" required>' +
-        '</div>' +
-        '<div class="form-group">' +
-          '<label for="strat-ql-status">Estado</label>' +
-          '<select id="strat-ql-status" required>' + statusOptsHtml + '</select>' +
-        '</div>' +
-        '<div class="form-group full">' +
-          '<label for="strat-ql-notes">Notas (opcional)</label>' +
-          '<textarea id="strat-ql-notes" rows="2" placeholder="Observaciones o reflexiones de la lectura..."></textarea>' +
-        '</div>' +
-      '</div>' +
-      '<div id="strat-ql-verse-hint" class="hint">' + (maxV ? 'Rango permitido: 1 a ' + maxV + ' versículos.' : '') + '</div>' +
-      '<div class="actions">' +
-        '<button type="submit" class="btn btn-primary btn-sm">Guardar registro</button>' +
-        '<button type="button" id="btn-cancel-strat-ql" class="btn btn-sm">Cancelar</button>' +
-      '</div>' +
-    '</form>' +
-    '<div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);">' +
-      '<div style="font-size:0.82rem;font-weight:600;color:var(--text-muted);">Registros de este libro</div>' +
-      logsHtml +
+    return '<div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);">' +
+      '<div class="hint" style="margin:0 0 0.5rem;">Haz clic en el siguiente capítulo disponible para marcarlo como leído en orden. Clic en el último completado para desmarcarlo.</div>' +
+      '<div class="chapters-grid">' + cellsHtml + '</div>' +
     '</div>';
   }
 
@@ -458,7 +428,7 @@
                 b.completedChapters + '/' + b.totalChapters + ' cap. · ' + b.readVerses + '/' + b.totalVerses + ' vers. (' + b.versePercent + '%) · ▴' +
               '</div>' +
             '</div>' +
-            buildInlineQuickLogHtml(b, snapshot) +
+            buildInlineChaptersGridHtml(b, snapshot) +
           '</div>';
         }
 
@@ -490,51 +460,54 @@
       });
     });
 
-    container.querySelectorAll('[data-strat-del]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = Number(this.dataset.stratDel);
-        var row = BT.ReadingRepo.getById(id);
-        if (!row) return;
-        if (!global.confirm('¿Eliminar el registro "' + row.reference_text + '" (' + row.read_date + ')?')) return;
-        BT.ReadingService.deleteLog(id).then(function () {
-          showToast('Registro eliminado.');
-        }).catch(function (err) {
-          showToast(err.message, true);
-        });
+    // Manejo de clics en las celdas de capítulos (orden secuencial estricto).
+    container.querySelectorAll('[data-strat-ch-state]').forEach(function (cell) {
+      cell.addEventListener('click', function () {
+        var chState = this.dataset.stratChState;
+        var chId = Number(this.dataset.stratChId);
+        var chNum = Number(this.dataset.stratChNum);
+        var bookId = Number(this.dataset.stratBookId);
+
+        if (chState === 'locked') {
+          showToast('Primero debes marcar el capítulo anterior (Cap. ' + this.dataset.stratPrevNum + ').', true);
+          return;
+        }
+        if (chState === 'done-locked') {
+          showToast('Para mantener el orden, primero desmarca el último capítulo leído (Cap. ' + this.dataset.stratLastNum + ').', true);
+          return;
+        }
+        if (chState === 'next') {
+          var verseCount = Number(this.dataset.stratChVerses);
+          BT.ReadingService.createLog({
+            book_id: bookId,
+            chapter_id: chId,
+            verse_start: 1,
+            verse_end: verseCount,
+            read_date: todayISO(),
+            status_id: 1,
+            notes: null
+          }).then(function () {
+            showToast('Capítulo ' + chNum + ' marcado como leído.');
+          }).catch(function (err) {
+            showToast(err.message, true);
+          });
+          return;
+        }
+        if (chState === 'done-last') {
+          var chapterLogs = BT.ReadingService.listLogs({ bookId: bookId }).filter(function (r) {
+            return r.chapter_id === chId;
+          });
+          if (!chapterLogs.length) return;
+          Promise.all(chapterLogs.map(function (r) {
+            return BT.ReadingService.deleteLog(r.id);
+          })).then(function () {
+            showToast('Capítulo ' + chNum + ' desmarcado.');
+          }).catch(function (err) {
+            showToast(err.message, true);
+          });
+        }
       });
     });
-
-    var qlForm = $('strategy-quick-log-form');
-    if (qlForm) {
-      var chSel = $('strat-ql-chapter');
-      if (chSel) chSel.addEventListener('change', updateStratQuickLogVerseRange);
-      var cancelBtn = $('btn-cancel-strat-ql');
-      if (cancelBtn) {
-        cancelBtn.addEventListener('click', function () {
-          state.strategyQuickLogBookId = null;
-          renderEstrategias(snapshot);
-        });
-      }
-      qlForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (!state.strategyQuickLogBookId) return;
-        var payload = {
-          book_id: state.strategyQuickLogBookId,
-          chapter_id: $('strat-ql-chapter').value,
-          verse_start: $('strat-ql-verse-start').value,
-          verse_end: $('strat-ql-verse-end').value,
-          read_date: $('strat-ql-date').value,
-          status_id: $('strat-ql-status').value,
-          notes: $('strat-ql-notes').value
-        };
-        BT.ReadingService.createLog(payload).then(function () {
-          state.strategyQuickLogBookId = null;
-          showToast('Lectura registrada correctamente.');
-        }).catch(function (err) {
-          showToast(err.message, true);
-        });
-      });
-    }
   }
 
   function renderAll() {
