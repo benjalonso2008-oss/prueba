@@ -14,28 +14,27 @@ body {
   min-height: 100vh;
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.55;
-  color: var(--text);
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface);
   background:
-    radial-gradient(ellipse 100% 60% at 0% 0%, rgba(35, 83, 71, 0.055), transparent 55%),
-    radial-gradient(ellipse 80% 50% at 100% 10%, rgba(166, 118, 31, 0.05), transparent 50%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-accent) 100%);
+    radial-gradient(ellipse 90% 55% at 8% -5%, rgba(0, 107, 94, 0.1), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 95% 0%, rgba(67, 85, 185, 0.08), transparent 50%),
+    var(--md-sys-color-surface);
   background-attachment: fixed;
 }
 
 /* =========================
-   Header & Navigation
+   Top App Bar (M3)
    ========================= */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 253, 249, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, var(--shadow-xs);
-  padding: 0.85rem 1.5rem;
+  background: rgba(244, 247, 246, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(191, 201, 197, 0.65);
+  padding: 0.9rem 1.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -51,71 +50,72 @@ body {
 
 .app-title h1 {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.4rem;
+  font-family: var(--font-sans);
+  font-size: 1.35rem;
   font-weight: 700;
-  letter-spacing: -0.015em;
-  color: var(--accent);
+  letter-spacing: -0.025em;
+  color: var(--md-sys-color-on-surface);
   line-height: 1.2;
 }
 
 .app-title span {
   font-size: 0.78rem;
   font-weight: 500;
-  letter-spacing: 0.015em;
-  color: var(--text-muted);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
+/* M3 Pill Navigation Bar */
 .nav-tabs {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.2rem;
   flex-wrap: wrap;
   padding: 0.28rem;
-  background: var(--surface-alt);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 1px 2px rgba(28, 36, 32, 0.05);
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-sys-shape-corner-full);
 }
 
 .nav-btn {
   background: transparent;
-  border: 1px solid transparent;
-  padding: 0.42rem 0.92rem;
-  border-radius: var(--radius-pill);
+  border: none;
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--md-sys-shape-corner-full);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.86rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: background var(--md-sys-motion-fast), color var(--md-sys-motion-fast), transform var(--md-sys-motion-fast), box-shadow var(--md-sys-motion-fast);
 }
 
 .nav-btn:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(0, 107, 94, 0.08);
+  color: var(--md-sys-color-on-surface);
+}
+
+.nav-btn:active {
+  transform: scale(0.97);
 }
 
 .nav-btn:focus-visible {
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
 }
 
 .nav-btn.active {
-  background: var(--surface-elevated);
-  color: var(--accent);
-  font-weight: 600;
-  border-color: var(--border-subtle);
-  box-shadow: 0 1px 3px rgba(28, 36, 32, 0.08), 0 4px 10px -4px rgba(35, 83, 71, 0.16);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 /* =========================
    Layout & View Transitions
    ========================= */
 .container {
-  max-width: 1120px;
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 1.75rem 1.5rem 3rem;
+  padding: 1.75rem 1.5rem 3.5rem;
 }
 
 .view {
@@ -124,145 +124,125 @@ body {
 
 .view.active {
   display: block;
-  animation: viewFadeIn 260ms var(--ease) both;
+  animation: m3ViewEnter 280ms var(--md-sys-motion-easing-decelerate) both;
 }
 
-@keyframes viewFadeIn {
+@keyframes m3ViewEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 /* =========================
-   Cards
+   M3 Cards (Tonal Nesting)
    ========================= */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 1.4rem 1.5rem;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, var(--shadow);
-  margin-bottom: 1.35rem;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid rgba(191, 201, 197, 0.45);
+  border-radius: var(--md-sys-shape-corner-xl);
+  padding: 1.5rem;
+  box-shadow: var(--md-sys-elevation-1);
+  margin-bottom: 1.25rem;
 }
 
 .card h2 {
   margin: 0 0 1rem;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text);
+  letter-spacing: -0.015em;
+  color: var(--md-sys-color-on-surface);
 }
 
 .card h3 {
-  font-family: var(--font-serif);
-  color: var(--text);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
 }
 
 /* =========================
-   KPI Stat Cards
+   M3 KPI Stat Cards
    ========================= */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
   gap: 1rem;
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.25rem;
 }
 
 .stat-card {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 1.15rem 1.25rem;
-  box-shadow: var(--shadow);
-  transition: transform var(--t-base), box-shadow var(--t-base), border-color var(--t-base);
-}
-
-.stat-card:nth-child(even) {
-  border-top-color: var(--gold-light);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid rgba(191, 201, 197, 0.4);
+  border-radius: var(--md-sys-shape-corner-lg);
+  padding: 1.25rem 1.35rem;
+  box-shadow: var(--md-sys-elevation-1);
+  transition: transform var(--md-sys-motion-base), box-shadow var(--md-sys-motion-base), background var(--md-sys-motion-base);
 }
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 .stat-label {
   font-size: 0.78rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
-  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  color: var(--md-sys-color-on-surface-variant);
   margin-bottom: 0.35rem;
 }
 
 .stat-value {
-  font-family: var(--font-serif);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--accent);
-  line-height: 1.15;
+  font-family: var(--font-sans);
+  font-size: 1.95rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-primary);
+  line-height: 1.1;
+}
+
+.stat-card:nth-child(2n) .stat-value {
+  color: var(--md-sys-color-secondary);
+}
+
+.stat-card:nth-child(3n) .stat-value {
+  color: var(--md-sys-color-tertiary);
 }
 
 .stat-sub {
   font-size: 0.82rem;
-  color: var(--text-muted);
-  margin-top: 0.3rem;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 0.35rem;
 }
 
 /* =========================
-   Progress Bars
+   M3 Linear Progress Bar (10px)
    ========================= */
 .progress-bar {
-  position: relative;
-  height: 9px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
+  height: 10px;
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-sys-shape-corner-full);
   overflow: hidden;
-  margin-top: 0.65rem;
-  box-shadow: inset 0 1px 2px rgba(28, 36, 32, 0.07);
+  margin-top: 0.75rem;
 }
 
 .progress-fill {
-  position: relative;
   height: 100%;
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 70%, #3b826f 100%);
-  border-radius: var(--radius-pill);
-  transition: width 380ms var(--ease);
-  overflow: hidden;
-}
-
-.progress-fill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 100%
-  );
-  transform: translateX(-100%);
-  animation: progressShimmer 2.8s ease-in-out infinite;
-}
-
-@keyframes progressShimmer {
-  0%, 100% { transform: translateX(-100%); }
-  60% { transform: translateX(100%); }
+  background: linear-gradient(90deg, var(--md-sys-color-primary) 0%, #00a38e 100%);
+  border-radius: var(--md-sys-shape-corner-full);
+  transition: width 420ms var(--md-sys-motion-easing-decelerate);
 }
 
 /* =========================
-   Forms
+   M3 Form Controls
    ========================= */
 .form-grid {
   display: grid;
@@ -284,7 +264,7 @@ label {
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.015em;
-  color: var(--text-secondary);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 input,
@@ -292,127 +272,120 @@ select,
 textarea {
   font-family: inherit;
   font-size: 0.92rem;
-  padding: 0.56rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-elevated);
-  color: var(--text);
-  box-shadow: inset 0 1px 2px rgba(28, 36, 32, 0.03);
-  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+  padding: 0.65rem 0.85rem;
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-sm);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  transition: border-color var(--md-sys-motion-fast), box-shadow var(--md-sys-motion-fast), background var(--md-sys-motion-fast);
 }
 
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: var(--border-strong);
+  border-color: var(--md-sys-color-outline);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(35, 83, 71, 0.14);
+  border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 3px rgba(0, 107, 94, 0.16);
 }
 
 textarea {
   resize: vertical;
-  min-height: 70px;
+  min-height: 76px;
 }
 
 select[multiple] {
-  padding: 0.35rem;
+  padding: 0.4rem;
 }
 
 select[multiple] option {
-  padding: 0.32rem 0.55rem;
-  border-radius: 4px;
+  padding: 0.38rem 0.65rem;
+  border-radius: var(--md-sys-shape-corner-xs);
 }
 
 /* =========================
-   Buttons
+   M3 Pill Buttons
    ========================= */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.54rem 1.05rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface-alt) 100%);
-  color: var(--text);
+  gap: 0.45rem;
+  padding: 0.62rem 1.35rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(28, 36, 32, 0.05), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
-  transition: transform var(--t-fast), box-shadow var(--t-fast), background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  transition: background var(--md-sys-motion-fast), box-shadow var(--md-sys-motion-fast), transform var(--md-sys-motion-fast), border-color var(--md-sys-motion-fast);
 }
 
 .btn:hover {
-  background: linear-gradient(180deg, #fff 0%, var(--surface-hover) 100%);
-  border-color: var(--border-strong);
-  box-shadow: 0 3px 8px -2px rgba(28, 36, 32, 0.1);
-  transform: translateY(-1px);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 .btn:active {
-  transform: translateY(0);
-  box-shadow: 0 1px 2px rgba(28, 36, 32, 0.08);
+  transform: scale(0.97);
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, var(--accent-light) 0%, var(--accent) 100%);
-  border-color: var(--accent-hover);
-  color: #fff;
-  box-shadow: var(--shadow-accent), 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+  background: var(--md-sys-color-primary);
+  border-color: transparent;
+  color: var(--md-sys-color-on-primary);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-hover) 100%);
-  border-color: var(--accent-hover);
-  box-shadow: 0 6px 18px -4px rgba(35, 83, 71, 0.42);
+  background: #00584d;
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 .btn-danger {
-  color: var(--danger);
-  border-color: var(--danger-border);
-  background: linear-gradient(180deg, #fff 0%, var(--danger-soft) 100%);
+  background: var(--md-sys-color-error-container);
+  border-color: transparent;
+  color: var(--md-sys-color-on-error-container);
 }
 
 .btn-danger:hover {
-  background: var(--danger-soft);
-  border-color: #d89b9b;
-  color: var(--danger-hover);
+  background: #f9cbc5;
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 .btn-sm {
-  padding: 0.32rem 0.72rem;
+  padding: 0.38rem 0.9rem;
   font-size: 0.8rem;
-  border-radius: var(--radius-xs);
 }
 
 .actions {
   display: flex;
   gap: 0.65rem;
   flex-wrap: wrap;
-  margin-top: 1.1rem;
+  margin-top: 1.15rem;
 }
 
 /* =========================
-   Tables
+   M3 Tables
    ========================= */
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-elevated);
+  border-radius: var(--md-sys-shape-corner-md);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-surface-container-high);
 }
 
 table {
@@ -423,28 +396,27 @@ table {
 
 th,
 td {
-  padding: 0.72rem 0.85rem;
+  padding: 0.8rem 0.95rem;
   text-align: left;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--md-sys-color-surface-container-high);
 }
 
 th {
-  font-size: 0.73rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted);
-  background: var(--surface-alt);
-  border-bottom-color: var(--border);
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-low);
   white-space: nowrap;
 }
 
 tbody tr {
-  transition: background var(--t-fast);
+  transition: background var(--md-sys-motion-fast);
 }
 
 tbody tr:hover {
-  background: rgba(230, 240, 236, 0.35);
+  background: var(--md-sys-color-surface-container-low);
 }
 
 tbody tr:last-child td {
@@ -452,40 +424,36 @@ tbody tr:last-child td {
 }
 
 /* =========================
-   Badges
+   M3 Status Badges (Pill)
    ========================= */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.62rem;
-  border-radius: var(--radius-pill);
+  padding: 0.24rem 0.72rem;
+  border-radius: var(--md-sys-shape-corner-full);
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  border: 1px solid transparent;
+  font-weight: 700;
+  letter-spacing: 0.015em;
   white-space: nowrap;
 }
 
 .badge-read {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent-border);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
 
 .badge-progress {
-  background: var(--warn-soft);
-  color: var(--warn);
-  border-color: var(--warn-border);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
 }
 
 .badge-reread {
-  background: var(--info-soft);
-  color: var(--info);
-  border-color: var(--info-border);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 
 /* =========================
-   Catalog Books & Chapters
+   M3 Catalog Books & Chapters
    ========================= */
 .books-grid {
   display: grid;
@@ -494,115 +462,112 @@ tbody tr:last-child td {
 }
 
 .book-tile {
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.9rem 1rem;
-  background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
+  border: 1px solid var(--md-sys-color-surface-container-highest);
+  border-radius: var(--md-sys-shape-corner-md);
+  padding: 1rem 1.1rem;
+  background: var(--md-sys-color-surface-container-low);
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: transform var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+  transition: transform var(--md-sys-motion-fast), background var(--md-sys-motion-fast), border-color var(--md-sys-motion-fast), box-shadow var(--md-sys-motion-fast);
 }
 
 .book-tile:hover {
-  border-color: var(--accent-border);
+  background: var(--md-sys-color-surface-container-lowest);
+  border-color: var(--md-sys-color-primary);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px -6px rgba(35, 83, 71, 0.18);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 .book-tile-title {
-  font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 0.98rem;
-  color: var(--text);
+  font-size: 0.96rem;
+  color: var(--md-sys-color-on-surface);
 }
 
 .book-tile-meta {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  margin-top: 0.22rem;
+  font-size: 0.79rem;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 0.25rem;
 }
 
 .chapters-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   gap: 0.55rem;
-  margin-top: 0.9rem;
+  margin-top: 0.95rem;
 }
 
 .chap-box {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.4rem;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-sm);
+  padding: 0.55rem 0.4rem;
   text-align: center;
-  font-size: 0.8rem;
-  background: var(--surface-elevated);
-  color: var(--text-secondary);
-  box-shadow: var(--shadow-xs);
-  transition: transform var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+  font-size: 0.82rem;
+  font-weight: 500;
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+  transition: transform var(--md-sys-motion-fast), box-shadow var(--md-sys-motion-fast), border-color var(--md-sys-motion-fast);
 }
 
 .chap-box:hover {
   transform: translateY(-1px);
-  border-color: var(--border-strong);
-  box-shadow: 0 3px 8px -3px rgba(28, 36, 32, 0.14);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 .chap-box.done {
-  background: linear-gradient(180deg, #ecf5f1 0%, var(--accent-soft) 100%);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--md-sys-color-primary-container);
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary-container);
   font-weight: 700;
 }
 
 .chap-box.partial {
-  background: linear-gradient(180deg, #fef8eb 0%, var(--warn-soft) 100%);
-  border-color: var(--gold-light);
-  color: var(--warn);
-  font-weight: 600;
+  background: var(--md-sys-color-tertiary-container);
+  border-color: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-weight: 700;
 }
 
 /* =========================
-   Toast & Helper Text
+   M3 Snackbar / Toast
    ========================= */
 .toast {
   position: fixed;
   bottom: 1.5rem;
   right: 1.5rem;
-  padding: 0.8rem 1.15rem;
-  border-radius: var(--radius-sm);
-  background: var(--text);
-  color: #fff;
+  padding: 0.85rem 1.25rem;
+  border-radius: var(--md-sys-shape-corner-sm);
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
   font-size: 0.88rem;
   font-weight: 500;
-  box-shadow: 0 8px 28px -6px rgba(28, 36, 32, 0.32);
+  box-shadow: var(--md-sys-elevation-3);
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(12px) scale(0.98);
   pointer-events: none;
-  transition: opacity var(--t-base), transform var(--t-base);
+  transition: opacity var(--md-sys-motion-base), transform var(--md-sys-motion-base);
   z-index: 100;
 }
 
 .toast.show {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .toast.error {
-  background: var(--danger);
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
 }
 
 .empty-state {
-  color: var(--text-muted);
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 0.9rem;
-  padding: 1.25rem 0;
+  padding: 1.5rem 0;
   text-align: center;
-  font-style: italic;
 }
 
 .hint {
   font-size: 0.83rem;
-  color: var(--text-muted);
+  color: var(--md-sys-color-on-surface-variant);
   margin-top: 0.35rem;
   line-height: 1.45;
 }
@@ -610,15 +575,14 @@ tbody tr:last-child td {
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.84em;
-  padding: 0.12rem 0.38rem;
-  border-radius: 4px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border-subtle);
-  color: var(--accent);
+  padding: 0.14rem 0.42rem;
+  border-radius: var(--md-sys-shape-corner-xs);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
 
 /* =========================
-   Responsive Polish
+   Responsive
    ========================= */
 @media (max-width: 720px) {
   .app-header {
@@ -626,23 +590,22 @@ code {
   }
 
   .container {
-    padding: 1.15rem 1rem 2.25rem;
+    padding: 1.15rem 1rem 2.5rem;
   }
 
   .card {
-    padding: 1.1rem 1rem;
-    border-radius: var(--radius);
+    padding: 1.15rem 1rem;
+    border-radius: var(--md-sys-shape-corner-lg);
   }
 
   .nav-tabs {
     width: 100%;
-    border-radius: var(--radius-sm);
+    border-radius: var(--md-sys-shape-corner-md);
     justify-content: flex-start;
   }
 
   .nav-btn {
-    border-radius: var(--radius-xs);
-    padding: 0.38rem 0.72rem;
+    padding: 0.4rem 0.78rem;
     font-size: 0.82rem;
   }
 }
